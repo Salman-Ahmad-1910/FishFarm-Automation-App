@@ -5,6 +5,7 @@ import 'screens/history_screen.dart';
 import 'screens/limits_screen.dart';
 import 'screens/temperature_screen.dart';
 import 'services/alarm_settings.dart';
+import 'services/gauge_settings.dart';
 import 'services/push_service.dart';
 import 'services/update_service.dart';
 import 'widgets/alarm_controls.dart';
@@ -12,6 +13,7 @@ import 'widgets/alarm_controls.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await AlarmSettings.instance.load();
+  await GaugeSettings.instance.load();
   await PushService.init();
   runApp(const FishFarmApp());
 }

@@ -53,7 +53,7 @@ class _DashboardScreenState extends State<DashboardScreen>
     AlarmSettings.instance.addListener(_syncAlarm);
     _fetchData();
     _refreshTimer =
-        Timer.periodic(const Duration(seconds: 4), (_) => _fetchData());
+        Timer.periodic(const Duration(seconds: 20), (_) => _fetchData());
   }
 
   @override
@@ -74,7 +74,7 @@ class _DashboardScreenState extends State<DashboardScreen>
     } else if (state == AppLifecycleState.resumed) {
       _fetchData();
       _refreshTimer ??=
-          Timer.periodic(const Duration(seconds: 4), (_) => _fetchData());
+          Timer.periodic(const Duration(seconds: 20), (_) => _fetchData());
     }
   }
 
