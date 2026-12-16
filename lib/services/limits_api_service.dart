@@ -12,7 +12,11 @@ class LimitsApiService {
 
   http.Client _client() {
     final ioClient = HttpClient()
-      ..badCertificateCallback = (X509Certificate cert, String host, int port) => true;
+      ..badCertificateCallback = (
+        X509Certificate cert,
+        String host,
+        int port,
+      ) => true;
     return IOClient(ioClient);
   }
 
@@ -31,8 +35,8 @@ class LimitsApiService {
     final client = _client();
     try {
       return await action(client);
-    } on SocketException {
-      throw Exception('Unable to reach the server');
+    } on SocketException catch (e) {
+      throw Exception('Unable to reach the server: $e');
     } on HttpException {
       throw Exception('HTTP error while contacting the server');
     } on FormatException {
@@ -45,7 +49,8 @@ class LimitsApiService {
   SensorLimit _parseOne(http.Response r) {
     if (r.statusCode != 200) _fail(r);
     final decoded = jsonDecode(r.body);
-    if (decoded is! Map<String, dynamic> || decoded['data'] is! Map<String, dynamic>) {
+    if (decoded is! Map<String, dynamic> ||
+        decoded['data'] is! Map<String, dynamic>) {
       throw const FormatException('Invalid response format');
     }
     return SensorLimit.fromJson(decoded['data'] as Map<String, dynamic>);

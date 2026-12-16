@@ -12,7 +12,11 @@ class TemperatureApiService {
 
   http.Client _client() {
     final ioClient = HttpClient()
-      ..badCertificateCallback = (X509Certificate cert, String host, int port) => true;
+      ..badCertificateCallback = (
+        X509Certificate cert,
+        String host,
+        int port,
+      ) => true;
     return IOClient(ioClient);
   }
 
@@ -30,8 +34,8 @@ class TemperatureApiService {
         throw const FormatException('Invalid response format');
       }
       return decoded;
-    } on SocketException {
-      throw Exception('Unable to reach the server');
+    } on SocketException catch (e) {
+      throw Exception('Unable to reach the server: $e');
     } on HttpException {
       throw Exception('HTTP error while contacting the server');
     } on FormatException {

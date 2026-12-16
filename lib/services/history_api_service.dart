@@ -20,8 +20,8 @@ class HistoryApiService {
         throw Exception('Unexpected response from the server');
       }
       return decoded;
-    } on SocketException {
-      throw Exception('Unable to reach the server');
+    } on SocketException catch (e) {
+      throw Exception('Unable to reach the server: $e');
     } on FormatException {
       throw Exception('Invalid JSON received from the server');
     }

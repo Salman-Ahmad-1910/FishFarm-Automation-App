@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
 import '../models/history.dart';
+import '../services/app_diagnostics.dart';
 import '../services/history_api_service.dart';
 import '../widgets/common_ui.dart';
 import '../widgets/history_chart.dart';
@@ -20,6 +21,8 @@ class HistoryScreenState extends State<HistoryScreen> {
   int _tab = 0;
   bool _loading = true;
   String? _error;
+  String? _errorTitle;
+  String? _errorDetail;
   List<HistorySeries> _pressure = [];
   List<HistorySeries> _temperature = [];
   List<SensorStatus> _status = [];
@@ -50,12 +53,18 @@ class HistoryScreenState extends State<HistoryScreen> {
           _tempSensor = ids.isEmpty ? null : ids.first;
         }
         _error = null;
+        _errorTitle = null;
+        _errorDetail = null;
         _loading = false;
       });
     } catch (e) {
       if (!mounted) return;
+      final info = AppDiagnostics.describe(e);
+      AppDiagnostics.log('History', info);
       setState(() {
-        _error = e.toString().replaceFirst('Exception: ', '');
+        _error = info.summary;
+        _errorTitle = info.area;
+        _errorDetail = '${info.detail} | ${info.timeLabel}';
         _loading = false;
       });
     }
@@ -74,10 +83,16 @@ class HistoryScreenState extends State<HistoryScreen> {
             _tabs(),
             const SizedBox(height: 10),
             if (_error != null) ...[
-              ErrorBanner(message: _error!),
+              ErrorBanner(
+                title: _errorTitle,
+                message: _error!,
+                detail: _errorDetail,
+              ),
               const SizedBox(height: 10),
             ],
-            if (_loading && _pressure.isEmpty && _temperature.isEmpty &&
+            if (_loading &&
+                _pressure.isEmpty &&
+                _temperature.isEmpty &&
                 _status.isEmpty)
               const SkeletonBlock(height: 260)
             else
@@ -256,9 +271,15 @@ class HistoryScreenState extends State<HistoryScreen> {
         tiles: [
           SummaryTileData('AVERAGE', '${avg.toStringAsFixed(1)} $unit', color),
           SummaryTileData(
-              'LOWEST', '${lo.toStringAsFixed(1)} $unit', AppColors.label),
+            'LOWEST',
+            '${lo.toStringAsFixed(1)} $unit',
+            AppColors.label,
+          ),
           SummaryTileData(
-              'HIGHEST', '${hi.toStringAsFixed(1)} $unit', AppColors.label),
+            'HIGHEST',
+            '${hi.toStringAsFixed(1)} $unit',
+            AppColors.label,
+          ),
         ],
       ),
       const SizedBox(height: 10),
@@ -299,54 +320,61 @@ class HistoryScreenState extends State<HistoryScreen> {
 
     final children = <Widget>[];
     days.forEach((key, list) {
-      children.add(Padding(
-        padding: const EdgeInsets.only(top: 12, bottom: 6),
-        child: Text(
-          DateFormat('EEE, dd MMM yyyy').format(list.first.start.toLocal()),
-          style: const TextStyle(
-            fontSize: 12,
-            fontWeight: FontWeight.w700,
-            color: AppColors.label,
+      children.add(
+        Padding(
+          padding: const EdgeInsets.only(top: 12, bottom: 6),
+          child: Text(
+            DateFormat('EEE, dd MMM yyyy').format(list.first.start.toLocal()),
+            style: const TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w700,
+              color: AppColors.label,
+            ),
           ),
         ),
-      ));
+      );
       for (final p in list) {
         final window =
             '${DateFormat('HH:mm').format(p.start.toLocal())} - ${DateFormat('HH:mm').format(p.end.toLocal())}';
-        children.add(Padding(
-          padding: const EdgeInsets.symmetric(vertical: 4),
-          child: Row(
-            children: [
-              Expanded(
-                flex: 3,
-                child: Text(window,
-                    style:
-                        const TextStyle(fontSize: 12, color: Colors.white)),
-              ),
-              Expanded(
-                flex: 2,
-                child: Text(
-                  '${p.avg.toStringAsFixed(1)} $unit',
-                  textAlign: TextAlign.right,
-                  style: const TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w800,
-                    color: Colors.white,
+        children.add(
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 4),
+            child: Row(
+              children: [
+                Expanded(
+                  flex: 3,
+                  child: Text(
+                    window,
+                    style: const TextStyle(fontSize: 12, color: Colors.white),
                   ),
                 ),
-              ),
-              Expanded(
-                flex: 3,
-                child: Text(
-                  '${p.min.toStringAsFixed(1)} - ${p.max.toStringAsFixed(1)}',
-                  textAlign: TextAlign.right,
-                  style:
-                      const TextStyle(fontSize: 11, color: AppColors.muted),
+                Expanded(
+                  flex: 2,
+                  child: Text(
+                    '${p.avg.toStringAsFixed(1)} $unit',
+                    textAlign: TextAlign.right,
+                    style: const TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w800,
+                      color: Colors.white,
+                    ),
+                  ),
                 ),
-              ),
-            ],
+                Expanded(
+                  flex: 3,
+                  child: Text(
+                    '${p.min.toStringAsFixed(1)} - ${p.max.toStringAsFixed(1)}',
+                    textAlign: TextAlign.right,
+                    style: const TextStyle(
+                      fontSize: 11,
+                      color: AppColors.muted,
+                    ),
+                  ),
+                ),
+              ],
+            ),
           ),
-        ));
+        );
       }
     });
 
@@ -358,20 +386,26 @@ class HistoryScreenState extends State<HistoryScreen> {
             children: [
               Expanded(
                 flex: 3,
-                child: Text('6-HOUR WINDOW',
-                    style: TextStyle(fontSize: 10, color: AppColors.muted)),
+                child: Text(
+                  '6-HOUR WINDOW',
+                  style: TextStyle(fontSize: 10, color: AppColors.muted),
+                ),
               ),
               Expanded(
                 flex: 2,
-                child: Text('AVERAGE',
-                    textAlign: TextAlign.right,
-                    style: TextStyle(fontSize: 10, color: AppColors.muted)),
+                child: Text(
+                  'AVERAGE',
+                  textAlign: TextAlign.right,
+                  style: TextStyle(fontSize: 10, color: AppColors.muted),
+                ),
               ),
               Expanded(
                 flex: 3,
-                child: Text('LOW - HIGH',
-                    textAlign: TextAlign.right,
-                    style: TextStyle(fontSize: 10, color: AppColors.muted)),
+                child: Text(
+                  'LOW - HIGH',
+                  textAlign: TextAlign.right,
+                  style: TextStyle(fontSize: 10, color: AppColors.muted),
+                ),
               ),
             ],
           ),
@@ -400,13 +434,13 @@ class HistoryScreenState extends State<HistoryScreen> {
           SummaryTileData('SENSORS', '${_status.length}', Colors.white),
           SummaryTileData('ONLINE', '$online', AppColors.green),
           SummaryTileData(
-              'OFFLINE', '${_status.length - online}', AppColors.red),
+            'OFFLINE',
+            '${_status.length - online}',
+            AppColors.red,
+          ),
         ],
       ),
-      for (final s in _status) ...[
-        const SizedBox(height: 10),
-        _statusCard(s),
-      ],
+      for (final s in _status) ...[const SizedBox(height: 10), _statusCard(s)],
     ];
   }
 
@@ -432,8 +466,10 @@ class HistoryScreenState extends State<HistoryScreen> {
                 ),
               ),
               Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 4,
+                ),
                 decoration: BoxDecoration(
                   color: color.withValues(alpha: 0.15),
                   borderRadius: BorderRadius.circular(20),
@@ -451,8 +487,10 @@ class HistoryScreenState extends State<HistoryScreen> {
           ),
           if (since.isNotEmpty) ...[
             const SizedBox(height: 4),
-            Text(since,
-                style: const TextStyle(fontSize: 11, color: AppColors.muted)),
+            Text(
+              since,
+              style: const TextStyle(fontSize: 11, color: AppColors.muted),
+            ),
           ],
           const SizedBox(height: 10),
           ClipRRect(
@@ -470,8 +508,7 @@ class HistoryScreenState extends State<HistoryScreen> {
             runSpacing: 4,
             children: [
               _stat('Online', formatDuration(s.onlineSeconds), AppColors.green),
-              _stat(
-                  'Offline', formatDuration(s.offlineSeconds), AppColors.red),
+              _stat('Offline', formatDuration(s.offlineSeconds), AppColors.red),
               _stat('Went offline', '${s.offlineCount}x', AppColors.label),
             ],
           ),
@@ -498,11 +535,18 @@ class HistoryScreenState extends State<HistoryScreen> {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Text('$label  ',
-            style: const TextStyle(fontSize: 11, color: AppColors.muted)),
-        Text(value,
-            style: TextStyle(
-                fontSize: 12, fontWeight: FontWeight.w800, color: color)),
+        Text(
+          '$label  ',
+          style: const TextStyle(fontSize: 11, color: AppColors.muted),
+        ),
+        Text(
+          value,
+          style: TextStyle(
+            fontSize: 12,
+            fontWeight: FontWeight.w800,
+            color: color,
+          ),
+        ),
       ],
     );
   }
@@ -526,7 +570,10 @@ class HistoryScreenState extends State<HistoryScreen> {
             child: Text(
               p.online ? 'Online' : 'Offline',
               style: TextStyle(
-                  fontSize: 11, fontWeight: FontWeight.w700, color: color),
+                fontSize: 11,
+                fontWeight: FontWeight.w700,
+                color: color,
+              ),
             ),
           ),
           Expanded(

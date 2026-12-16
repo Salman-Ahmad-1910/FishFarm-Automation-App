@@ -12,7 +12,11 @@ class PressureApiService {
 
   http.Client _client() {
     final ioClient = HttpClient()
-      ..badCertificateCallback = (X509Certificate cert, String host, int port) => true;
+      ..badCertificateCallback = (
+        X509Certificate cert,
+        String host,
+        int port,
+      ) => true;
     return IOClient(ioClient);
   }
 
@@ -37,8 +41,8 @@ class PressureApiService {
         throw Exception('Backend reported an unsuccessful response');
       }
       return parsed;
-    } on SocketException {
-      throw Exception('Unable to reach the server');
+    } on SocketException catch (e) {
+      throw Exception('Unable to reach the server: $e');
     } on HttpException {
       throw Exception('HTTP error while contacting the server');
     } on FormatException {
@@ -51,7 +55,9 @@ class PressureApiService {
   Future<ActiveAlarmsResponse> fetchAlarms() async {
     final client = _client();
     try {
-      final response = await client.get(ApiConfig.alarmsUri()).timeout(_timeout);
+      final response = await client
+          .get(ApiConfig.alarmsUri())
+          .timeout(_timeout);
 
       if (response.statusCode != 200) {
         throw Exception('Server returned ${response.statusCode}');
@@ -67,8 +73,8 @@ class PressureApiService {
         throw Exception('Backend reported an unsuccessful response');
       }
       return parsed;
-    } on SocketException {
-      throw Exception('Unable to reach the server');
+    } on SocketException catch (e) {
+      throw Exception('Unable to reach the server: $e');
     } on HttpException {
       throw Exception('HTTP error while contacting the server');
     } on FormatException {

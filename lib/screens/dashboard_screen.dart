@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../models/pressure_reading.dart';
 import '../models/sensor_limit.dart';
 import '../services/alarm_notifier.dart';
+import '../services/app_diagnostics.dart';
 import '../services/alarm_settings.dart';
 import '../services/limits_api_service.dart';
 import '../services/pressure_api_service.dart';
@@ -41,6 +42,10 @@ class _DashboardScreenState extends State<DashboardScreen>
   bool _initialLoading = true;
   bool _isRefreshing = false;
   String? _errorMessage;
+  String? _errorTitle;
+  String? _errorDetail;
+  String? _sensorWarning;
+  String? _sensorWarningDetail;
   DateTime? _lastServerUpdate;
   bool _isStale = false;
 
@@ -52,8 +57,10 @@ class _DashboardScreenState extends State<DashboardScreen>
     WidgetsBinding.instance.addObserver(this);
     AlarmSettings.instance.addListener(_syncAlarm);
     _fetchData();
-    _refreshTimer =
-        Timer.periodic(const Duration(seconds: 20), (_) => _fetchData());
+    _refreshTimer = Timer.periodic(
+      const Duration(seconds: 20),
+      (_) => _fetchData(),
+    );
   }
 
   @override
@@ -73,8 +80,10 @@ class _DashboardScreenState extends State<DashboardScreen>
       _refreshTimer = null;
     } else if (state == AppLifecycleState.resumed) {
       _fetchData();
-      _refreshTimer ??=
-          Timer.periodic(const Duration(seconds: 20), (_) => _fetchData());
+      _refreshTimer ??= Timer.periodic(
+        const Duration(seconds: 20),
+        (_) => _fetchData(),
+      );
     }
   }
 
@@ -112,6 +121,29 @@ class _DashboardScreenState extends State<DashboardScreen>
         orElse: () => PressureReading.unavailable(_pressureSensorId),
       );
 
+      final offline = <String>[];
+      String? lastSeen;
+      if (!reading.isOnline) {
+        offline.add(reading.displayName);
+        final seen = reading.lastSeen;
+        lastSeen = seen == null
+            ? '${reading.displayName}: no reading has ever been received.'
+            : '${reading.displayName}: last reading '
+                  '${seen.toLocal().toString().substring(0, 19)}';
+      }
+      final warning = offline.isEmpty
+          ? null
+          : 'No recent ESP32 data from ${offline.join(', ')}';
+      final warningDetail = offline.isEmpty ? null : lastSeen;
+      if (warning != _sensorWarning || warningDetail != _sensorWarningDetail) {
+        if (warning != null) {
+          AppDiagnostics.log(
+            'Dashboard/ESP',
+            AppDiagnostics.espOffline(offline, lastSeen: warningDetail),
+          );
+        }
+      }
+
       _reading = reading;
       _syncAlarm();
 
@@ -121,15 +153,25 @@ class _DashboardScreenState extends State<DashboardScreen>
         }
         _serverConnected = true;
         _errorMessage = null;
+        _errorTitle = null;
+        _errorDetail = null;
+        _sensorWarning = warning;
+        _sensorWarningDetail = warningDetail;
         _lastServerUpdate = DateTime.now();
         _isStale = false;
         _initialLoading = false;
       });
     } catch (e) {
       if (!mounted) return;
+      final info = AppDiagnostics.describe(e);
+      AppDiagnostics.log('Dashboard', info);
       setState(() {
         _serverConnected = false;
-        _errorMessage = e.toString().replaceFirst('Exception: ', '');
+        _errorMessage = info.summary;
+        _errorTitle = info.area;
+        _errorDetail = '${info.detail} | ${info.timeLabel}';
+        _sensorWarning = null;
+        _sensorWarningDetail = null;
         _initialLoading = false;
         _isStale = _reading != null;
       });
@@ -166,7 +208,19 @@ class _DashboardScreenState extends State<DashboardScreen>
                   ),
                   const SizedBox(height: 12),
                   if (_errorMessage != null) ...[
-                    ErrorBanner(message: _errorMessage!),
+                    ErrorBanner(
+                      title: _errorTitle,
+                      message: _errorMessage!,
+                      detail: _errorDetail,
+                    ),
+                    const SizedBox(height: 12),
+                  ],
+                  if (_sensorWarning != null) ...[
+                    ErrorBanner(
+                      title: 'ESP32 CIRCUIT',
+                      message: _sensorWarning!,
+                      detail: _sensorWarningDetail,
+                    ),
                     const SizedBox(height: 12),
                   ],
                   const PageAlarmToggle(
@@ -177,11 +231,20 @@ class _DashboardScreenState extends State<DashboardScreen>
                   SummaryTiles(
                     tiles: [
                       const SummaryTileData(
-                          'Total Sensors', '1', AppColors.blue),
+                        'Total Sensors',
+                        '1',
+                        AppColors.blue,
+                      ),
                       SummaryTileData(
-                          'Online', online ? '1' : '0', AppColors.green),
+                        'Online',
+                        online ? '1' : '0',
+                        AppColors.green,
+                      ),
                       SummaryTileData(
-                          'Offline', online ? '0' : '1', AppColors.muted),
+                        'Offline',
+                        online ? '0' : '1',
+                        AppColors.muted,
+                      ),
                       SummaryTileData('Alarms', '$alarmCount', AppColors.red),
                     ],
                   ),
@@ -232,8 +295,8 @@ class _AlarmStatus extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final r = reading;
-    final inAlarm = r != null &&
-        (_isAlarm(r) || r.alarmStatus == 'NOT_CONFIGURED');
+    final inAlarm =
+        r != null && (_isAlarm(r) || r.alarmStatus == 'NOT_CONFIGURED');
 
     return AppCard(
       child: Column(

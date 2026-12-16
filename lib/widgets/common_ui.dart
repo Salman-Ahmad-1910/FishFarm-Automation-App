@@ -122,15 +122,19 @@ class AppHeader extends StatelessWidget {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
-                          fontSize: 12, color: AppColors.label),
+                        fontSize: 12,
+                        color: AppColors.label,
+                      ),
                     ),
                   ],
                 ),
               ),
               const SizedBox(width: 8),
               Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 6,
+                ),
                 decoration: BoxDecoration(
                   color: AppColors.pill,
                   borderRadius: BorderRadius.circular(20),
@@ -142,7 +146,9 @@ class AppHeader extends StatelessWidget {
                       width: 8,
                       height: 8,
                       decoration: BoxDecoration(
-                          color: connColor, shape: BoxShape.circle),
+                        color: connColor,
+                        shape: BoxShape.circle,
+                      ),
                     ),
                     const SizedBox(width: 6),
                     Text(
@@ -168,8 +174,7 @@ class AppHeader extends StatelessWidget {
                           color: AppColors.blue,
                         ),
                       )
-                    : const Icon(Icons.refresh_rounded,
-                        color: AppColors.label),
+                    : const Icon(Icons.refresh_rounded, color: AppColors.label),
                 padding: EdgeInsets.zero,
                 constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
               ),
@@ -209,8 +214,10 @@ class SummaryTiles extends StatelessWidget {
               SizedBox(
                 width: tileWidth,
                 child: Container(
-                  padding:
-                      const EdgeInsets.symmetric(vertical: 10, horizontal: 6),
+                  padding: const EdgeInsets.symmetric(
+                    vertical: 10,
+                    horizontal: 6,
+                  ),
                   decoration: BoxDecoration(
                     color: AppColors.card,
                     borderRadius: BorderRadius.circular(12),
@@ -255,7 +262,15 @@ class SummaryTiles extends StatelessWidget {
 
 class ErrorBanner extends StatelessWidget {
   final String message;
-  const ErrorBanner({super.key, required this.message});
+  final String? title;
+  final String? detail;
+
+  const ErrorBanner({
+    super.key,
+    required this.message,
+    this.title,
+    this.detail,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -267,13 +282,25 @@ class ErrorBanner extends StatelessWidget {
         borderRadius: BorderRadius.circular(12),
         border: Border.all(color: AppColors.red.withValues(alpha: 0.4)),
       ),
-      child: Text(
-        'SERVER DISCONNECTED: $message',
-        style: const TextStyle(
-          fontSize: 12,
-          fontWeight: FontWeight.w700,
-          color: AppColors.red,
-        ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            '${title ?? 'SERVER DISCONNECTED'}: $message',
+            style: const TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w700,
+              color: AppColors.red,
+            ),
+          ),
+          if (detail != null && detail!.isNotEmpty) ...[
+            const SizedBox(height: 6),
+            Text(
+              detail!,
+              style: const TextStyle(fontSize: 11, color: AppColors.label),
+            ),
+          ],
+        ],
       ),
     );
   }
@@ -282,8 +309,11 @@ class ErrorBanner extends StatelessWidget {
 class LastUpdateFooter extends StatelessWidget {
   final DateTime? lastServerUpdate;
   final bool isStale;
-  const LastUpdateFooter(
-      {super.key, required this.lastServerUpdate, required this.isStale});
+  const LastUpdateFooter({
+    super.key,
+    required this.lastServerUpdate,
+    required this.isStale,
+  });
 
   @override
   Widget build(BuildContext context) {

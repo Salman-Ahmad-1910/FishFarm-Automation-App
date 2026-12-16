@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../models/sensor_limit.dart';
+import '../services/app_diagnostics.dart';
 import '../services/limits_api_service.dart';
 
 const Color _cardBg = Color(0xFF172633);
@@ -25,6 +26,8 @@ class _LimitsScreenState extends State<LimitsScreen> {
   List<SensorLimit>? _limits;
   bool _loading = true;
   String? _error;
+  String? _errorTitle;
+  String? _errorDetail;
 
   @override
   void initState() {
@@ -40,12 +43,18 @@ class _LimitsScreenState extends State<LimitsScreen> {
       setState(() {
         _limits = limits;
         _error = null;
+        _errorTitle = null;
+        _errorDetail = null;
         _loading = false;
       });
     } catch (e) {
       if (!mounted) return;
+      final info = AppDiagnostics.describe(e);
+      AppDiagnostics.log('Limits', info);
       setState(() {
-        _error = e.toString().replaceFirst('Exception: ', '');
+        _error = info.summary;
+        _errorTitle = info.area;
+        _errorDetail = '${info.detail} | ${info.timeLabel}';
         _loading = false;
       });
     }
@@ -57,17 +66,21 @@ class _LimitsScreenState extends State<LimitsScreen> {
       builder: (_) => _LimitDialog(service: _service, limit: limit),
     );
     if (message == null || !mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(message)));
     _load();
   }
 
   @override
   Widget build(BuildContext context) {
     final limits = _limits;
-    final pressure = limits
+    final pressure =
+        limits
             ?.where((l) => l.isPressure && l.sensorId != 'pressure_sensor_02')
-            .toList() ?? <SensorLimit>[];
-    final temperature = limits?.where((l) => !l.isPressure).toList() ?? <SensorLimit>[];
+            .toList() ??
+        <SensorLimit>[];
+    final temperature =
+        limits?.where((l) => !l.isPressure).toList() ?? <SensorLimit>[];
 
     return Scaffold(
       backgroundColor: const Color(0xFF263746),
@@ -82,7 +95,11 @@ class _LimitsScreenState extends State<LimitsScreen> {
               const _HeaderCard(),
               const SizedBox(height: 14),
               if (_error != null) ...[
-                _ErrorBanner(message: _error!),
+                _ErrorBanner(
+                  title: _errorTitle,
+                  message: _error!,
+                  detail: _errorDetail,
+                ),
                 const SizedBox(height: 14),
               ],
               if (_loading)
@@ -93,12 +110,14 @@ class _LimitsScreenState extends State<LimitsScreen> {
               else ...[
                 if (pressure.isNotEmpty) ...[
                   const _SectionTitle('PRESSURE SENSORS'),
-                  for (final l in pressure) _LimitTile(limit: l, onTap: () => _edit(l)),
+                  for (final l in pressure)
+                    _LimitTile(limit: l, onTap: () => _edit(l)),
                   const SizedBox(height: 12),
                 ],
                 if (temperature.isNotEmpty) ...[
                   const _SectionTitle('TEMPERATURE SENSORS'),
-                  for (final l in temperature) _LimitTile(limit: l, onTap: () => _edit(l)),
+                  for (final l in temperature)
+                    _LimitTile(limit: l, onTap: () => _edit(l)),
                 ],
               ],
             ],
@@ -259,7 +278,10 @@ class _LimitTile extends StatelessWidget {
 
 class _ErrorBanner extends StatelessWidget {
   final String message;
-  const _ErrorBanner({required this.message});
+  final String? title;
+  final String? detail;
+
+  const _ErrorBanner({required this.message, this.title, this.detail});
 
   @override
   Widget build(BuildContext context) {
@@ -271,13 +293,22 @@ class _ErrorBanner extends StatelessWidget {
         borderRadius: BorderRadius.circular(12),
         border: Border.all(color: _red.withValues(alpha: 0.4)),
       ),
-      child: Text(
-        'Could not load limits: $message',
-        style: const TextStyle(
-          fontSize: 12,
-          fontWeight: FontWeight.w700,
-          color: _red,
-        ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            '${title ?? 'LIMITS'} : $message',
+            style: const TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w700,
+              color: _red,
+            ),
+          ),
+          if (detail != null && detail!.isNotEmpty) ...[
+            const SizedBox(height: 6),
+            Text(detail!, style: const TextStyle(fontSize: 11, color: _label)),
+          ],
+        ],
       ),
     );
   }
@@ -315,7 +346,8 @@ class _LimitDialogState extends State<_LimitDialog> {
     super.dispose();
   }
 
-  double? _parse(String text) => double.tryParse(text.trim().replaceAll(',', '.'));
+  double? _parse(String text) =>
+      double.tryParse(text.trim().replaceAll(',', '.'));
 
   Future<void> _save() async {
     final l = widget.limit;
@@ -337,11 +369,8 @@ class _LimitDialogState extends State<_LimitDialog> {
     }
 
     await _run(
-      () => widget.service.saveLimit(
-        sensorId: l.sensorId,
-        min: min!,
-        max: max!,
-      ),
+      () =>
+          widget.service.saveLimit(sensorId: l.sensorId, min: min!, max: max!),
       'Limits saved for ${l.displayName}',
     );
   }
@@ -387,7 +416,10 @@ class _LimitDialogState extends State<_LimitDialog> {
   @override
   Widget build(BuildContext context) {
     final l = widget.limit;
-    const numberKeyboard = TextInputType.numberWithOptions(decimal: true, signed: true);
+    const numberKeyboard = TextInputType.numberWithOptions(
+      decimal: true,
+      signed: true,
+    );
 
     return AlertDialog(
       backgroundColor: _cardBg,
