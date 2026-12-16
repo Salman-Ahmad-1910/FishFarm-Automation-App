@@ -92,11 +92,6 @@ class _TemperatureScreenState extends State<TemperatureScreen>
   bool _serverConnected = false;
   bool _initialLoading = true;
   bool _isRefreshing = false;
-  String? _errorMessage;
-  String? _errorTitle;
-  String? _errorDetail;
-  String? _sensorWarning;
-  String? _sensorWarningDetail;
   DateTime? _lastServerUpdate;
   bool _isStale = false;
 
@@ -173,30 +168,21 @@ class _TemperatureScreenState extends State<TemperatureScreen>
             return '${_pondLabel(r.sensorId)}: last $seen';
           })
           .join(' | ');
-      final shown = offline.length > 6
-          ? '${offline.take(6).join(', ')} +${offline.length - 6} more'
-          : offline.join(', ');
-      final warning = offline.isEmpty
-          ? null
-          : 'No recent ESP32 data from $shown';
-      if (warning != _sensorWarning || warningDetail != _sensorWarningDetail) {
-        if (warning != null) {
-          AppDiagnostics.log(
-            'Temperature/ESP',
-            AppDiagnostics.espOffline(offline, lastSeen: warningDetail),
-          );
-        }
+      AppDiagnostics.resolvePrefix('temperature|error|');
+      if (offline.isEmpty) {
+        AppDiagnostics.resolvePrefix('temperature|esp|');
+      } else {
+        AppDiagnostics.log(
+          'Temperature/ESP',
+          AppDiagnostics.espOffline(offline, lastSeen: warningDetail),
+          key: 'temperature|esp|${offline.join(',')}',
+        );
       }
 
       _syncAlarm();
 
       setState(() {
         _serverConnected = true;
-        _errorMessage = null;
-        _errorTitle = null;
-        _errorDetail = null;
-        _sensorWarning = warning;
-        _sensorWarningDetail = warningDetail;
         _lastServerUpdate = DateTime.now();
         _isStale = false;
         _initialLoading = false;
@@ -204,14 +190,13 @@ class _TemperatureScreenState extends State<TemperatureScreen>
     } catch (e) {
       if (!mounted) return;
       final info = AppDiagnostics.describe(e);
-      AppDiagnostics.log('Temperature', info);
+      AppDiagnostics.log(
+        'Temperature',
+        info,
+        key: 'temperature|error|${info.area}|${info.summary}',
+      );
       setState(() {
         _serverConnected = false;
-        _errorMessage = info.summary;
-        _errorTitle = info.area;
-        _errorDetail = '${info.detail} | ${info.timeLabel}';
-        _sensorWarning = null;
-        _sensorWarningDetail = null;
         _initialLoading = false;
         _isStale = _readings != null;
       });
@@ -257,22 +242,6 @@ class _TemperatureScreenState extends State<TemperatureScreen>
                     onRefresh: _fetchData,
                   ),
                   const SizedBox(height: 12),
-                  if (_errorMessage != null) ...[
-                    ErrorBanner(
-                      title: _errorTitle,
-                      message: _errorMessage!,
-                      detail: _errorDetail,
-                    ),
-                    const SizedBox(height: 12),
-                  ],
-                  if (_sensorWarning != null) ...[
-                    ErrorBanner(
-                      title: 'ESP32 CIRCUIT',
-                      message: _sensorWarning!,
-                      detail: _sensorWarningDetail,
-                    ),
-                    const SizedBox(height: 12),
-                  ],
                   PageAlarmToggle(label: 'Temperature', sensorIds: _sensorIds),
                   const SizedBox(height: 12),
                   SummaryTiles(

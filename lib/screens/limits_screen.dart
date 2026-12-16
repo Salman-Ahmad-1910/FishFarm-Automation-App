@@ -40,6 +40,7 @@ class _LimitsScreenState extends State<LimitsScreen> {
     try {
       final limits = await _service.fetchLimits();
       if (!mounted) return;
+      AppDiagnostics.resolvePrefix('limits|error|');
       setState(() {
         _limits = limits;
         _error = null;
@@ -50,7 +51,11 @@ class _LimitsScreenState extends State<LimitsScreen> {
     } catch (e) {
       if (!mounted) return;
       final info = AppDiagnostics.describe(e);
-      AppDiagnostics.log('Limits', info);
+      AppDiagnostics.log(
+        'Limits',
+        info,
+        key: 'limits|error|${info.area}|${info.summary}',
+      );
       setState(() {
         _error = info.summary;
         _errorTitle = info.area;

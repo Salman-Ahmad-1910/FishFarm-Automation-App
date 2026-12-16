@@ -41,11 +41,6 @@ class _DashboardScreenState extends State<DashboardScreen>
   bool _serverConnected = false;
   bool _initialLoading = true;
   bool _isRefreshing = false;
-  String? _errorMessage;
-  String? _errorTitle;
-  String? _errorDetail;
-  String? _sensorWarning;
-  String? _sensorWarningDetail;
   DateTime? _lastServerUpdate;
   bool _isStale = false;
 
@@ -131,17 +126,15 @@ class _DashboardScreenState extends State<DashboardScreen>
             : '${reading.displayName}: last reading '
                   '${seen.toLocal().toString().substring(0, 19)}';
       }
-      final warning = offline.isEmpty
-          ? null
-          : 'No recent ESP32 data from ${offline.join(', ')}';
-      final warningDetail = offline.isEmpty ? null : lastSeen;
-      if (warning != _sensorWarning || warningDetail != _sensorWarningDetail) {
-        if (warning != null) {
-          AppDiagnostics.log(
-            'Dashboard/ESP',
-            AppDiagnostics.espOffline(offline, lastSeen: warningDetail),
-          );
-        }
+      AppDiagnostics.resolvePrefix('dashboard|error|');
+      if (offline.isEmpty) {
+        AppDiagnostics.resolvePrefix('dashboard|esp|');
+      } else {
+        AppDiagnostics.log(
+          'Dashboard/ESP',
+          AppDiagnostics.espOffline(offline, lastSeen: lastSeen),
+          key: 'dashboard|esp|${offline.join(',')}',
+        );
       }
 
       _reading = reading;
@@ -152,11 +145,6 @@ class _DashboardScreenState extends State<DashboardScreen>
           _limits = {for (final l in limits) l.sensorId: l};
         }
         _serverConnected = true;
-        _errorMessage = null;
-        _errorTitle = null;
-        _errorDetail = null;
-        _sensorWarning = warning;
-        _sensorWarningDetail = warningDetail;
         _lastServerUpdate = DateTime.now();
         _isStale = false;
         _initialLoading = false;
@@ -164,14 +152,13 @@ class _DashboardScreenState extends State<DashboardScreen>
     } catch (e) {
       if (!mounted) return;
       final info = AppDiagnostics.describe(e);
-      AppDiagnostics.log('Dashboard', info);
+      AppDiagnostics.log(
+        'Dashboard',
+        info,
+        key: 'dashboard|error|${info.area}|${info.summary}',
+      );
       setState(() {
         _serverConnected = false;
-        _errorMessage = info.summary;
-        _errorTitle = info.area;
-        _errorDetail = '${info.detail} | ${info.timeLabel}';
-        _sensorWarning = null;
-        _sensorWarningDetail = null;
         _initialLoading = false;
         _isStale = _reading != null;
       });
@@ -207,22 +194,6 @@ class _DashboardScreenState extends State<DashboardScreen>
                     onRefresh: _fetchData,
                   ),
                   const SizedBox(height: 12),
-                  if (_errorMessage != null) ...[
-                    ErrorBanner(
-                      title: _errorTitle,
-                      message: _errorMessage!,
-                      detail: _errorDetail,
-                    ),
-                    const SizedBox(height: 12),
-                  ],
-                  if (_sensorWarning != null) ...[
-                    ErrorBanner(
-                      title: 'ESP32 CIRCUIT',
-                      message: _sensorWarning!,
-                      detail: _sensorWarningDetail,
-                    ),
-                    const SizedBox(height: 12),
-                  ],
                   const PageAlarmToggle(
                     label: 'Pressure',
                     sensorIds: [_pressureSensorId],

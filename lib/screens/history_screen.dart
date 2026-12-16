@@ -44,6 +44,7 @@ class HistoryScreenState extends State<HistoryScreen> {
       ]);
       final status = await _api.fetchStatus();
       if (!mounted) return;
+      AppDiagnostics.resolvePrefix('history|error|');
       setState(() {
         _pressure = readings[0];
         _temperature = readings[1];
@@ -60,7 +61,11 @@ class HistoryScreenState extends State<HistoryScreen> {
     } catch (e) {
       if (!mounted) return;
       final info = AppDiagnostics.describe(e);
-      AppDiagnostics.log('History', info);
+      AppDiagnostics.log(
+        'History',
+        info,
+        key: 'history|error|${info.area}|${info.summary}',
+      );
       setState(() {
         _error = info.summary;
         _errorTitle = info.area;

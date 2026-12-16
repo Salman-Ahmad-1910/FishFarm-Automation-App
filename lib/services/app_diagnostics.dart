@@ -3,6 +3,14 @@ import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 
+/// One diagnostic entry kept for the Logs page.
+class AppLogEntry {
+  final String screen;
+  final AppDiagnostic diagnostic;
+
+  const AppLogEntry({required this.screen, required this.diagnostic});
+}
+
 /// One human-readable diagnostic entry shown in the app and written to logcat.
 class AppDiagnostic {
   final String area;
@@ -33,6 +41,12 @@ class AppDiagnostic {
 /// - BACKEND: backend refused the connection or returned an HTTP error.
 /// - FLUTTER APP: app/network/JSON problem while reading backend data.
 class AppDiagnostics {
+  /// Newest first. The Logs page listens to [revision].
+  static final List<AppLogEntry> entries = <AppLogEntry>[];
+  static final ValueNotifier<int> revision = ValueNotifier<int>(0);
+  static final Set<String> _active = <String>{};
+  static const int _maxEntries = 100;
+
   static AppDiagnostic describe(Object error) {
     final text = error.toString().replaceFirst('Exception: ', '');
     final lower = text.toLowerCase();
@@ -171,8 +185,32 @@ class AppDiagnostics {
     );
   }
 
-  /// Writes the same text the user sees to logcat for later filtering.
-  static void log(String screen, AppDiagnostic diagnostic) {
+  /// Records a problem once. Repeated calls with the same key are ignored
+  /// until [resolve] or [resolvePrefix] marks the problem as finished.
+  static void log(String screen, AppDiagnostic diagnostic, {String? key}) {
+    final id =
+        key ??
+        '$screen|${diagnostic.area}|${diagnostic.summary}|${diagnostic.detail}';
+    if (_active.contains(id)) return;
+
+    _active.add(id);
+    entries.insert(0, AppLogEntry(screen: screen, diagnostic: diagnostic));
+    if (entries.length > _maxEntries) {
+      entries.removeRange(_maxEntries, entries.length);
+    }
+    revision.value++;
     debugPrint('DIAG $screen ${diagnostic.logLine}');
+  }
+
+  /// Allows the same problem to be logged again after it has cleared.
+  static void resolve(String key) => _active.remove(key);
+
+  static void resolvePrefix(String prefix) =>
+      _active.removeWhere((key) => key.startsWith(prefix));
+
+  static void clear() {
+    entries.clear();
+    _active.clear();
+    revision.value++;
   }
 }
