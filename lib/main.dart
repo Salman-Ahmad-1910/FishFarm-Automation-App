@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 
 import 'screens/dashboard_screen.dart';
 import 'screens/history_screen.dart';
+import 'screens/home_screen.dart';
 import 'screens/limits_screen.dart';
-import 'screens/logs_screen.dart';
 import 'screens/temperature_screen.dart';
 import 'services/alarm_settings.dart';
 import 'services/gauge_settings.dart';
@@ -79,11 +79,11 @@ class _HomeShellState extends State<HomeShell> {
               child: IndexedStack(
                 index: _index,
                 children: [
+                  const HomeScreen(),
                   const DashboardScreen(),
                   const TemperatureScreen(),
                   const LimitsScreen(),
                   HistoryScreen(key: _historyKey),
-                  const LogsScreen(),
                 ],
               ),
             ),
@@ -95,9 +95,13 @@ class _HomeShellState extends State<HomeShell> {
         onDestinationSelected: (i) {
           setState(() => _index = i);
           // Always show fresh history when the tab is opened.
-          if (i == 3) _historyKey.currentState?.refresh();
+          if (i == 4) _historyKey.currentState?.refresh();
         },
         destinations: const [
+          NavigationDestination(
+            icon: Icon(Icons.home_rounded),
+            label: 'Home',
+          ),
           NavigationDestination(
             icon: Icon(Icons.speed_rounded),
             label: 'Pressure',
@@ -113,10 +117,6 @@ class _HomeShellState extends State<HomeShell> {
           NavigationDestination(
             icon: Icon(Icons.history_rounded),
             label: 'History',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.article_rounded),
-            label: 'Logs',
           ),
         ],
       ),
