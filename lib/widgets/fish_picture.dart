@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../models/fish.dart';
+import '../services/fish_api_service.dart';
 import 'common_ui.dart';
 
 /// Photo of a species, or a fish icon when there is no photo.
@@ -8,7 +9,15 @@ class FishPicture extends StatelessWidget {
   final String? species;
   final double size;
 
-  const FishPicture({super.key, required this.species, this.size = 56});
+  /// The pond, to show its uploaded picture when it has one.
+  final FishPond? pond;
+
+  const FishPicture({
+    super.key,
+    required this.species,
+    this.size = 56,
+    this.pond,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -20,6 +29,20 @@ class FishPicture extends StatelessWidget {
       ),
     );
     final name = species;
+    final p = pond;
+    if (p != null && p.photoVersion > 0) {
+      return ClipRRect(
+        borderRadius: BorderRadius.circular(size * 0.18),
+        child: Image.network(
+          FishApiService.photoUrl(p.pondId, p.photoVersion),
+          width: size,
+          height: size,
+          fit: BoxFit.cover,
+          errorBuilder: (context, error, stack) =>
+              SizedBox(width: size, height: size, child: icon),
+        ),
+      );
+    }
     return SizedBox(
       width: size,
       height: size,

@@ -4,9 +4,9 @@ import 'package:intl/intl.dart';
 import '../models/pressure_reading.dart';
 import '../models/sensor_limit.dart';
 import '../services/gauge_settings.dart';
-import 'alarm_controls.dart';
 import 'common_ui.dart';
 import 'pressure_gauge.dart';
+import 'timed_alarm_switch.dart';
 
 class SensorCard extends StatelessWidget {
   final PressureReading reading;
@@ -104,24 +104,7 @@ class SensorCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 6),
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  reading.sensorId,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontSize: 11, color: AppColors.muted),
-                ),
-              ),
-              const Text(
-                'Alarm',
-                style: TextStyle(fontSize: 11, color: AppColors.label),
-              ),
-              const SizedBox(width: 6),
-              AlarmSwitch(sensorId: reading.sensorId),
-            ],
-          ),
+          const TimedAlarmSwitch(),
           const SizedBox(height: 10),
           ListenableBuilder(
             listenable: GaugeSettings.instance,

@@ -1,4 +1,6 @@
 import 'dart:convert';
+import 'dart:math';
+import 'dart:typed_data';
 
 import 'package:http/http.dart' as http;
 
@@ -28,12 +30,86 @@ class FishApiService {
         .toList();
   }
 
-  Future<List<FishSale>> fetchSales() async {
-    final body = _decode(await http.get(_uri('sales')).timeout(_timeout));
+  /// A new id for one sale, credit or payment. Sending the same id again
+  /// never counts it twice.
+  static String newRequestId() {
+    final random = Random.secure();
+    final tail = List.generate(
+      12,
+      (_) => random.nextInt(16).toRadixString(16),
+    ).join();
+    return '${DateTime.now().microsecondsSinceEpoch}-$tail';
+  }
+
+  static String photoUrl(String pondId, int version) =>
+      '${_uri('photo/$pondId')}?v=$version';
+
+  Future<List<T>> _list<T>(
+    String path,
+    T Function(Map<String, dynamic>) fromJson,
+  ) async {
+    final body = _decode(await http.get(_uri(path)).timeout(_timeout));
     return ((body['data'] as List<dynamic>?) ?? <dynamic>[])
         .whereType<Map<String, dynamic>>()
-        .map(FishSale.fromJson)
+        .map(fromJson)
         .toList();
+  }
+
+  Future<List<Customer>> fetchCustomers() =>
+      _list('customers', Customer.fromJson);
+
+  Future<List<Credit>> fetchCredits(int customerId) =>
+      _list('credits?customer_id=$customerId', Credit.fromJson);
+
+  Future<SalesSummary> fetchSummary() async {
+    final body = _decode(await http.get(_uri('summary')).timeout(_timeout));
+    return SalesSummary.fromJson(body['data'] as Map<String, dynamic>);
+  }
+
+  Future<void> _post(String path, Map<String, dynamic> data) async {
+    _decode(await http
+        .post(_uri(path), headers: _json, body: jsonEncode(data))
+        .timeout(_timeout));
+  }
+
+  Future<void> addCustomer(String name, String phone) =>
+      _post('customers', {'name': name, 'phone': phone});
+
+  Future<void> addCredit({
+    required String requestId,
+    required int customerId,
+    required String pondId,
+    required String species,
+    required int count,
+    required int amountPkr,
+  }) =>
+      _post('credits', {
+        'request_id': requestId,
+        'customer_id': customerId,
+        'pond_id': pondId,
+        'species': species,
+        'count': count,
+        'amount_pkr': amountPkr,
+      });
+
+  Future<void> payCredit(int creditId, String requestId, int amountPkr) =>
+      _post('credits/$creditId/pay', {
+        'request_id': requestId,
+        'amount_pkr': amountPkr,
+      });
+
+  Future<void> cancelCredit(int creditId) async {
+    _decode(await http.delete(_uri('credits/$creditId')).timeout(_timeout));
+  }
+
+  Future<void> uploadPhoto(String pondId, Uint8List bytes) async {
+    _decode(await http
+        .put(_uri('photo/$pondId'), body: bytes)
+        .timeout(const Duration(seconds: 60)));
+  }
+
+  Future<void> deletePhoto(String pondId) async {
+    _decode(await http.delete(_uri('photo/$pondId')).timeout(_timeout));
   }
 
   Future<void> addFish(String pondId, String species, int count) async {
@@ -64,20 +140,15 @@ class FishApiService {
     required String pondId,
     required String species,
     required int count,
-  }) async {
-    _decode(await http
-        .post(
-          _uri('sell'),
-          headers: _json,
-          body: jsonEncode({
-            'request_id': requestId,
-            'pond_id': pondId,
-            'species': species,
-            'count': count,
-          }),
-        )
-        .timeout(_timeout));
-  }
+    required int amountPkr,
+  }) =>
+      _post('sell', {
+        'request_id': requestId,
+        'pond_id': pondId,
+        'species': species,
+        'count': count,
+        'amount_pkr': amountPkr,
+      });
 
   Map<String, dynamic> _decode(http.Response res) {
     Object? decoded;

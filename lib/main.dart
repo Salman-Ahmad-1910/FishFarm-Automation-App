@@ -2,8 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'screens/dashboard_screen.dart';
 import 'screens/history_screen.dart';
-import 'screens/home_screen.dart';
-import 'screens/limits_screen.dart';
+import 'screens/stock_screen.dart';
 import 'screens/temperature_screen.dart';
 import 'services/alarm_settings.dart';
 import 'services/gauge_settings.dart';
@@ -57,6 +56,7 @@ class _HomeShellState extends State<HomeShell> {
   int _index = 0;
   final GlobalKey<HistoryScreenState> _historyKey =
       GlobalKey<HistoryScreenState>();
+  final GlobalKey<StockScreenState> _stockKey = GlobalKey<StockScreenState>();
 
   @override
   void initState() {
@@ -79,10 +79,9 @@ class _HomeShellState extends State<HomeShell> {
               child: IndexedStack(
                 index: _index,
                 children: [
-                  const HomeScreen(),
                   const DashboardScreen(),
                   const TemperatureScreen(),
-                  const LimitsScreen(),
+                  StockScreen(key: _stockKey),
                   HistoryScreen(key: _historyKey),
                 ],
               ),
@@ -94,8 +93,9 @@ class _HomeShellState extends State<HomeShell> {
         selectedIndex: _index,
         onDestinationSelected: (i) {
           setState(() => _index = i);
-          // Always show fresh history when the tab is opened.
-          if (i == 4) _historyKey.currentState?.refresh();
+          // Always show fresh stock and history when the tab is opened.
+          if (i == 2) _stockKey.currentState?.refresh();
+          if (i == 3) _historyKey.currentState?.refresh();
         },
         destinations: const [
           NavigationDestination(
@@ -103,16 +103,12 @@ class _HomeShellState extends State<HomeShell> {
             label: 'Home',
           ),
           NavigationDestination(
-            icon: Icon(Icons.speed_rounded),
-            label: 'Pressure',
-          ),
-          NavigationDestination(
             icon: Icon(Icons.thermostat_rounded),
-            label: 'Temperature',
+            label: 'Temp',
           ),
           NavigationDestination(
-            icon: Icon(Icons.tune_rounded),
-            label: 'Limits',
+            icon: Icon(Icons.inventory_2_rounded),
+            label: 'Stock',
           ),
           NavigationDestination(
             icon: Icon(Icons.history_rounded),

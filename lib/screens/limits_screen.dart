@@ -89,6 +89,10 @@ class _LimitsScreenState extends State<LimitsScreen> {
 
     return Scaffold(
       backgroundColor: const Color(0xFF263746),
+      appBar: AppBar(
+        title: const Text('Limits'),
+        backgroundColor: _cardBg,
+      ),
       body: SafeArea(
         child: RefreshIndicator(
           onRefresh: _load,

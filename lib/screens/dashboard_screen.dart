@@ -9,8 +9,9 @@ import '../services/app_diagnostics.dart';
 import '../services/alarm_settings.dart';
 import '../services/limits_api_service.dart';
 import '../services/pressure_api_service.dart';
-import '../widgets/alarm_controls.dart';
+import '../widgets/app_drawer.dart';
 import '../widgets/common_ui.dart';
+import '../widgets/sales_card.dart';
 import '../widgets/sensor_card.dart';
 
 /// The only pressure sensor in use.
@@ -24,6 +25,7 @@ bool _isAlarm(PressureReading r) {
   return s == 'SENSOR_OFFLINE' && r.lastSeen != null;
 }
 
+/// Home page: the pressure gauge and the sales card.
 class DashboardScreen extends StatefulWidget {
   const DashboardScreen({super.key});
 
@@ -45,6 +47,7 @@ class _DashboardScreenState extends State<DashboardScreen>
   bool _isStale = false;
 
   Timer? _refreshTimer;
+  final GlobalKey<SalesCardState> _salesKey = GlobalKey<SalesCardState>();
 
   @override
   void initState() {
@@ -74,6 +77,8 @@ class _DashboardScreenState extends State<DashboardScreen>
       _refreshTimer?.cancel();
       _refreshTimer = null;
     } else if (state == AppLifecycleState.resumed) {
+      AlarmSettings.instance.checkExpiry();
+      _salesKey.currentState?.refresh();
       _fetchData();
       _refreshTimer ??= Timer.periodic(
         const Duration(seconds: 20),
@@ -167,17 +172,21 @@ class _DashboardScreenState extends State<DashboardScreen>
     }
   }
 
+  Future<void> _refreshAll() async {
+    _salesKey.currentState?.refresh();
+    await _fetchData();
+  }
+
   @override
   Widget build(BuildContext context) {
     final reading = _reading;
-    final online = reading != null && reading.isOnline;
-    final alarmCount = reading != null && _isAlarm(reading) ? 1 : 0;
 
     return Scaffold(
       backgroundColor: AppColors.bg,
+      drawer: AppDrawer(onClosed: () => _salesKey.currentState?.refresh()),
       body: SafeArea(
         child: RefreshIndicator(
-          onRefresh: _fetchData,
+          onRefresh: _refreshAll,
           color: AppColors.blue,
           child: SingleChildScrollView(
             physics: const AlwaysScrollableScrollPhysics(),
@@ -186,37 +195,24 @@ class _DashboardScreenState extends State<DashboardScreen>
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  AppHeader(
-                    icon: Icons.water_rounded,
-                    subtitle: 'Pressure Monitoring',
-                    serverConnected: _serverConnected,
-                    isRefreshing: _isRefreshing,
-                    onRefresh: _fetchData,
-                  ),
-                  const SizedBox(height: 12),
-                  const PageAlarmToggle(
-                    label: 'Pressure',
-                    sensorIds: [_pressureSensorId],
-                  ),
-                  const SizedBox(height: 12),
-                  SummaryTiles(
-                    tiles: [
-                      const SummaryTileData(
-                        'Total Sensors',
-                        '1',
-                        AppColors.blue,
+                  Row(
+                    children: [
+                      Builder(
+                        builder: (context) => IconButton(
+                          tooltip: 'Menu',
+                          onPressed: () => Scaffold.of(context).openDrawer(),
+                          icon: const Icon(Icons.menu_rounded),
+                        ),
                       ),
-                      SummaryTileData(
-                        'Online',
-                        online ? '1' : '0',
-                        AppColors.green,
+                      Expanded(
+                        child: AppHeader(
+                          icon: Icons.water_rounded,
+                          subtitle: 'Home',
+                          serverConnected: _serverConnected,
+                          isRefreshing: _isRefreshing,
+                          onRefresh: _refreshAll,
+                        ),
                       ),
-                      SummaryTileData(
-                        'Offline',
-                        online ? '0' : '1',
-                        AppColors.muted,
-                      ),
-                      SummaryTileData('Alarms', '$alarmCount', AppColors.red),
                     ],
                   ),
                   const SizedBox(height: 12),
@@ -229,7 +225,7 @@ class _DashboardScreenState extends State<DashboardScreen>
                       stale: _isStale,
                     ),
                   const SizedBox(height: 12),
-                  _AlarmStatus(reading: reading),
+                  SalesCard(key: _salesKey),
                   const SizedBox(height: 12),
                   LastUpdateFooter(
                     lastServerUpdate: _lastServerUpdate,
@@ -241,82 +237,6 @@ class _DashboardScreenState extends State<DashboardScreen>
             ),
           ),
         ),
-      ),
-    );
-  }
-}
-
-class _AlarmStatus extends StatelessWidget {
-  final PressureReading? reading;
-  const _AlarmStatus({required this.reading});
-
-  Color _color(String status) {
-    switch (status) {
-      case 'HIGH_PRESSURE':
-        return AppColors.red;
-      case 'LOW_PRESSURE':
-        return AppColors.orange;
-      case 'NOT_CONFIGURED':
-        return AppColors.blue;
-      default:
-        return AppColors.muted;
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final r = reading;
-    final inAlarm =
-        r != null && (_isAlarm(r) || r.alarmStatus == 'NOT_CONFIGURED');
-
-    return AppCard(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Text(
-            'ALARM STATUS',
-            style: TextStyle(
-              fontSize: 12,
-              fontWeight: FontWeight.w700,
-              color: AppColors.label,
-              letterSpacing: 1.1,
-            ),
-          ),
-          const SizedBox(height: 10),
-          if (!inAlarm)
-            const Text(
-              'ALL SENSORS NORMAL',
-              style: TextStyle(
-                fontSize: 14,
-                fontWeight: FontWeight.w700,
-                color: AppColors.green,
-              ),
-            )
-          else
-            Row(
-              children: [
-                Container(
-                  width: 10,
-                  height: 10,
-                  decoration: BoxDecoration(
-                    color: _color(r.alarmStatus),
-                    shape: BoxShape.circle,
-                  ),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Text(
-                    '${r.displayName} - ${r.alarmStatus}',
-                    style: TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w600,
-                      color: _color(r.alarmStatus),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-        ],
       ),
     );
   }

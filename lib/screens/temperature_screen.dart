@@ -236,7 +236,7 @@ class _TemperatureScreenState extends State<TemperatureScreen>
                 children: [
                   AppHeader(
                     icon: Icons.thermostat_rounded,
-                    subtitle: 'Temperature Monitoring',
+                    subtitle: 'Temp',
                     serverConnected: _serverConnected,
                     isRefreshing: _isRefreshing,
                     onRefresh: _fetchData,

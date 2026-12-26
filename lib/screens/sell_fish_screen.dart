@@ -1,12 +1,10 @@
-import 'dart:math';
-
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
 
 import '../models/fish.dart';
 import '../services/fish_api_service.dart';
 import '../widgets/common_ui.dart';
 import '../widgets/fish_picture.dart';
+import '../widgets/sales_card.dart';
 
 /// Search a pond, see its details and sell fish by number.
 class SellFishScreen extends StatefulWidget {
@@ -19,7 +17,6 @@ class SellFishScreen extends StatefulWidget {
 class _SellFishScreenState extends State<SellFishScreen> {
   final FishApiService _api = FishApiService();
   List<FishPond>? _ponds;
-  List<FishSale> _sales = const [];
   String _query = '';
   String? _error;
 
@@ -32,11 +29,9 @@ class _SellFishScreenState extends State<SellFishScreen> {
   Future<void> _load() async {
     try {
       final ponds = await _api.fetchPonds();
-      final sales = await _api.fetchSales();
       if (!mounted) return;
       setState(() {
         _ponds = ponds;
-        _sales = sales;
         _error = null;
       });
     } catch (e) {
@@ -50,13 +45,6 @@ class _SellFishScreenState extends State<SellFishScreen> {
     if (q.isEmpty) return true;
     return p.name.toLowerCase().contains(q) ||
         p.active.any((s) => s.species.toLowerCase().contains(q));
-  }
-
-  String _pondName(String id) {
-    for (final p in _ponds ?? const <FishPond>[]) {
-      if (p.pondId == id) return p.name;
-    }
-    return id;
   }
 
   Future<void> _open(FishPond pond) async {
@@ -119,31 +107,6 @@ class _SellFishScreenState extends State<SellFishScreen> {
                     )
                   else
                     for (final p in matches) _row(p),
-                  if (_sales.isNotEmpty) ...[
-                    const SizedBox(height: 18),
-                    const Text(
-                      'Recent sales',
-                      style: TextStyle(
-                        fontWeight: FontWeight.w700,
-                        color: AppColors.label,
-                      ),
-                    ),
-                    const SizedBox(height: 6),
-                    for (final s in _sales)
-                      ListTile(
-                        dense: true,
-                        contentPadding: EdgeInsets.zero,
-                        title: Text(
-                          '${s.count} ${s.species} from ${_pondName(s.pondId)}',
-                        ),
-                        subtitle: s.soldAt == null
-                            ? null
-                            : Text(
-                                DateFormat('dd MMM yyyy, HH:mm')
-                                    .format(s.soldAt!.toLocal()),
-                              ),
-                      ),
-                  ],
                 ],
               ),
             ),
@@ -163,6 +126,7 @@ class _SellFishScreenState extends State<SellFishScreen> {
         child: ListTile(
           leading: FishPicture(
             species: active.isEmpty ? null : active.first.species,
+            pond: p,
             size: 42,
           ),
           title: Text(p.name),
@@ -197,6 +161,7 @@ class _SellDialog extends StatefulWidget {
 
 class _SellDialogState extends State<_SellDialog> {
   final TextEditingController _count = TextEditingController();
+  final TextEditingController _amount = TextEditingController();
   FishStock? _stock;
   String? _error;
   bool _sending = false;
@@ -215,19 +180,11 @@ class _SellDialogState extends State<_SellDialog> {
   @override
   void dispose() {
     _count.dispose();
+    _amount.dispose();
     super.dispose();
   }
 
   int? get _number => int.tryParse(_count.text.trim());
-
-  String _newId() {
-    final random = Random.secure();
-    final tail = List.generate(
-      12,
-      (_) => random.nextInt(16).toRadixString(16),
-    ).join();
-    return '${DateTime.now().microsecondsSinceEpoch}-$tail';
-  }
 
   Future<void> _sell() async {
     final stock = _stock;
@@ -242,12 +199,19 @@ class _SellDialogState extends State<_SellDialog> {
       return;
     }
 
+    final amount = int.tryParse(_amount.text.trim());
+    if (amount == null || amount < 1 || amount > 1000000000) {
+      setState(() => _error = 'Enter the total money received (rupees).');
+      return;
+    }
+
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
         title: const Text('Confirm sale'),
         content: Text(
-          'Sell $number ${stock.species} from ${widget.pond.name}?\n'
+          'Sell $number ${stock.species} from ${widget.pond.name} '
+          'for ${formatPkr(amount)}?\n'
           'Fish left: ${stock.count - number}',
         ),
         actions: [
@@ -264,10 +228,10 @@ class _SellDialogState extends State<_SellDialog> {
     );
     if (confirmed != true || !mounted) return;
 
-    final key = '${stock.species}|$number';
+    final key = '${stock.species}|$number|$amount';
     if (_requestKey != key) {
       _requestKey = key;
-      _requestId = _newId();
+      _requestId = FishApiService.newRequestId();
     }
 
     setState(() {
@@ -280,6 +244,7 @@ class _SellDialogState extends State<_SellDialog> {
         pondId: widget.pond.pondId,
         species: stock.species,
         count: number,
+        amountPkr: amount,
       );
       if (!mounted) return;
       Navigator.pop(
@@ -292,7 +257,7 @@ class _SellDialogState extends State<_SellDialog> {
         _sending = false;
         _error = e is FishRefused
             ? e.message
-            : 'No answer from the server. Press Sell again with the same number; it will not be counted twice.';
+            : 'No answer from the server. Press Sell again with the same values; it will not be counted twice.';
       });
     }
   }
@@ -322,7 +287,11 @@ class _SellDialogState extends State<_SellDialog> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Center(
-                  child: FishPicture(species: stock?.species, size: 110),
+                  child: FishPicture(
+                    species: stock?.species,
+                    pond: pond,
+                    size: 110,
+                  ),
                 ),
                 const SizedBox(height: 8),
                 Text(
@@ -397,6 +366,18 @@ class _SellDialogState extends State<_SellDialog> {
                       border: const OutlineInputBorder(),
                       helperText:
                           left == null ? null : 'Fish left after sale: $left',
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  TextField(
+                    controller: _amount,
+                    enabled: !_sending,
+                    keyboardType: TextInputType.number,
+                    onChanged: (_) => setState(() => _error = null),
+                    decoration: const InputDecoration(
+                      labelText: 'Total amount received',
+                      prefixText: 'Rs ',
+                      border: OutlineInputBorder(),
                     ),
                   ),
                 ],
