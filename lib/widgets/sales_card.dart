@@ -8,6 +8,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../models/fish.dart';
 import '../screens/sales_screen.dart';
 import '../services/fish_api_service.dart';
+import 'common_ui.dart';
 
 /// Money in Pakistani rupees, e.g. "Rs 12,500".
 String formatPkr(int amount) =>
@@ -15,16 +16,12 @@ String formatPkr(int amount) =>
 
 enum _Range { daily, weekly, monthly, yearly }
 
-const Color _e300 = Color(0xFF6EE7B7);
-const Color _e400 = Color(0xFF34D399);
-const Color _e600 = Color(0xFF059669);
-const Color _e700 = Color(0xFF047857);
-const Color _e800 = Color(0xFF065F46);
-const Color _e900 = Color(0xFF064E3B);
-const Color _e950 = Color(0xFF022C22);
-const Color _e200 = Color(0xFFA7F3D0);
+// The app's own dark slate and blue (see AppColors).
+const Color _accentLight = Color(0xFF9DB2F0);
+const Color _panel = Color(0xFF203A55);
+const Color _deep = Color(0xFF101D28);
 
-/// The sales card of the home page (same design as the BOA app's card).
+/// The sales card of the home page (sales, target and total).
 class SalesCard extends StatefulWidget {
   const SalesCard({super.key});
 
@@ -102,10 +99,10 @@ class SalesCardState extends State<SalesCard> {
       };
 
   static String _label(_Range r) => switch (r) {
-        _Range.daily => "TODAY'S SALES · آج کی فروخت",
-        _Range.weekly => 'LAST 7 DAYS · سات دن کی فروخت',
-        _Range.monthly => 'LAST 30 DAYS · تیس دن کی فروخت',
-        _Range.yearly => 'LAST 365 DAYS · سال کی فروخت',
+        _Range.daily => "TODAY'S SALES",
+        _Range.weekly => 'LAST 7 DAYS',
+        _Range.monthly => 'LAST 30 DAYS',
+        _Range.yearly => 'LAST 365 DAYS',
       };
 
   static String _motivation(double percent) {
@@ -117,9 +114,9 @@ class SalesCardState extends State<SalesCard> {
 
   static Color _tier(double percent) {
     if (percent >= 100) return const Color(0xFFFBBF24);
-    if (percent >= 60) return _e400;
-    if (percent >= 30) return const Color(0xFF60A5FA);
-    return _e300;
+    if (percent >= 60) return AppColors.green;
+    if (percent >= 30) return AppColors.blue;
+    return _accentLight;
   }
 
   @override
@@ -139,15 +136,15 @@ class SalesCardState extends State<SalesCard> {
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         gradient: const LinearGradient(
-          colors: [_e900, _e800, _e950],
+          colors: [_panel, AppColors.card],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
         borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: _e700.withValues(alpha: 0.4)),
+        border: Border.all(color: AppColors.blue.withValues(alpha: 0.4)),
         boxShadow: [
           BoxShadow(
-            color: _e950.withValues(alpha: 0.2),
+            color: _deep.withValues(alpha: 0.2),
             blurRadius: 12,
             offset: const Offset(0, 5),
           ),
@@ -162,9 +159,9 @@ class SalesCardState extends State<SalesCard> {
                 child: Container(
                   padding: const EdgeInsets.all(3),
                   decoration: BoxDecoration(
-                    color: _e950.withValues(alpha: 0.9),
+                    color: _deep.withValues(alpha: 0.9),
                     borderRadius: BorderRadius.circular(16),
-                    border: Border.all(color: _e700.withValues(alpha: 0.6)),
+                    border: Border.all(color: AppColors.blue.withValues(alpha: 0.6)),
                   ),
                   child: Row(
                     children: [
@@ -180,7 +177,7 @@ class SalesCardState extends State<SalesCard> {
                   style: const TextStyle(
                     fontSize: 10,
                     fontWeight: FontWeight.w600,
-                    color: _e200,
+                    color: AppColors.label,
                   ),
                 ),
               ),
@@ -192,7 +189,7 @@ class SalesCardState extends State<SalesCard> {
             style: const TextStyle(
               fontSize: 10.5,
               fontWeight: FontWeight.w700,
-              color: _e300,
+              color: _accentLight,
               letterSpacing: 0.5,
             ),
           ),
@@ -224,7 +221,7 @@ class SalesCardState extends State<SalesCard> {
                       style: const TextStyle(
                         fontSize: 11,
                         fontWeight: FontWeight.w600,
-                        color: Color(0xFFD1FAE5),
+                        color: AppColors.label,
                       ),
                     ),
                   ],
@@ -261,7 +258,7 @@ class SalesCardState extends State<SalesCard> {
                             style: const TextStyle(
                               fontSize: 8,
                               fontWeight: FontWeight.w800,
-                              color: _e300,
+                              color: _accentLight,
                               letterSpacing: 0.6,
                             ),
                           ),
@@ -274,11 +271,11 @@ class SalesCardState extends State<SalesCard> {
             ],
           ),
           const SizedBox(height: 12),
-          Divider(height: 1, color: _e700.withValues(alpha: 0.4)),
+          Divider(height: 1, color: AppColors.blue.withValues(alpha: 0.4)),
           const SizedBox(height: 12),
           Row(
             children: [
-              const Icon(Icons.track_changes_rounded, size: 14, color: _e400),
+              const Icon(Icons.track_changes_rounded, size: 14, color: AppColors.green),
               const SizedBox(width: 5),
               Expanded(
                 child: Text(
@@ -297,7 +294,7 @@ class SalesCardState extends State<SalesCard> {
                 style: const TextStyle(
                   fontSize: 10,
                   fontWeight: FontWeight.w600,
-                  color: _e300,
+                  color: _accentLight,
                 ),
               ),
             ],
@@ -309,7 +306,7 @@ class SalesCardState extends State<SalesCard> {
               value: progress,
               minHeight: 8,
               color: color,
-              backgroundColor: _e950.withValues(alpha: 0.6),
+              backgroundColor: _deep.withValues(alpha: 0.6),
             ),
           ),
           const SizedBox(height: 12),
@@ -326,18 +323,16 @@ class SalesCardState extends State<SalesCard> {
           ),
           const SizedBox(height: 6),
           InkWell(
-            onTap: _summary == null
-                ? null
-                : () => Navigator.of(context).push(
+            onTap: () => Navigator.of(context).push(
                       MaterialPageRoute<void>(
-                        builder: (_) => SalesScreen(summary: _summary!),
+                        builder: (_) => const SalesScreen(),
                       ),
                     ),
             child: const Padding(
               padding: EdgeInsets.symmetric(vertical: 4),
               child: Text(
                 'Sales Overview  ↗',
-                style: TextStyle(fontSize: 12, color: _e200),
+                style: TextStyle(fontSize: 12, color: AppColors.label),
               ),
             ),
           ),
@@ -349,9 +344,9 @@ class SalesCardState extends State<SalesCard> {
   Widget _badge(Widget child) => Container(
         padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
         decoration: BoxDecoration(
-          color: _e800.withValues(alpha: 0.8),
+          color: AppColors.pill.withValues(alpha: 0.8),
           borderRadius: BorderRadius.circular(999),
-          border: Border.all(color: _e600.withValues(alpha: 0.4)),
+          border: Border.all(color: AppColors.blue.withValues(alpha: 0.4)),
         ),
         child: child,
       );
@@ -363,7 +358,7 @@ class SalesCardState extends State<SalesCard> {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
       decoration: BoxDecoration(
-        color: _e700.withValues(alpha: 0.6),
+        color: AppColors.blue.withValues(alpha: 0.6),
         borderRadius: BorderRadius.circular(6),
       ),
       child: Text(
@@ -371,7 +366,7 @@ class SalesCardState extends State<SalesCard> {
         style: const TextStyle(
           fontSize: 10,
           fontWeight: FontWeight.w800,
-          color: _e300,
+          color: _accentLight,
         ),
       ),
     );
@@ -395,7 +390,7 @@ class SalesCardState extends State<SalesCard> {
             style: TextStyle(
               fontSize: 10,
               fontWeight: selected ? FontWeight.w800 : FontWeight.w500,
-              color: selected ? _e950 : const Color(0xCCD1FAE5),
+              color: selected ? _deep : AppColors.label,
             ),
           ),
         ),

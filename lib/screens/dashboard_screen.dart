@@ -13,6 +13,7 @@ import '../widgets/app_drawer.dart';
 import '../widgets/common_ui.dart';
 import '../widgets/sales_card.dart';
 import '../widgets/sensor_card.dart';
+import '../services/farm_time.dart';
 
 /// The only pressure sensor in use.
 const String _pressureSensorId = 'pressure_sensor_01';
@@ -129,7 +130,7 @@ class _DashboardScreenState extends State<DashboardScreen>
         lastSeen = seen == null
             ? '${reading.displayName}: no reading has ever been received.'
             : '${reading.displayName}: last reading '
-                  '${seen.toLocal().toString().substring(0, 19)}';
+                  '${FarmTime.dateTime(seen)}';
       }
       AppDiagnostics.resolvePrefix('dashboard|error|');
       if (offline.isEmpty) {

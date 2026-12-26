@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
 
 import '../models/temperature_reading.dart';
 import '../services/alarm_notifier.dart';
@@ -10,6 +9,8 @@ import '../services/alarm_settings.dart';
 import '../services/temperature_api_service.dart';
 import '../widgets/alarm_controls.dart';
 import '../widgets/common_ui.dart';
+import '../widgets/timed_alarm_switch.dart';
+import '../services/farm_time.dart';
 
 const int _sensorCount = 19;
 
@@ -125,7 +126,8 @@ class _TemperatureScreenState extends State<TemperatureScreen>
       _refreshTimer?.cancel();
       _refreshTimer = null;
     } else if (state == AppLifecycleState.resumed) {
-      _fetchData();
+      // The switches may have changed while a push was handled in background.
+      AlarmSettings.instance.load().whenComplete(_fetchData);
       _refreshTimer ??= Timer.periodic(
         const Duration(seconds: 20),
         (_) => _fetchData(),
@@ -164,7 +166,7 @@ class _TemperatureScreenState extends State<TemperatureScreen>
           .map((r) {
             final seen = r.lastSeen == null
                 ? 'never'
-                : DateFormat('dd MMM, HH:mm:ss').format(r.lastSeen!.toLocal());
+                : FarmTime.dateTime(r.lastSeen!);
             return '${_pondLabel(r.sensorId)}: last $seen';
           })
           .join(' | ');
@@ -178,6 +180,13 @@ class _TemperatureScreenState extends State<TemperatureScreen>
           key: 'temperature|esp|${offline.join(',')}',
         );
       }
+
+      // A switch that is off on a timer turns on again when the temperature
+      // rule says so.
+      await AlarmSettings.instance.applyTemperatureStatus({
+        for (final r in _readings!) r.sensorId: r.alarmStatus,
+      });
+      if (!mounted) return;
 
       _syncAlarm();
 
@@ -375,7 +384,7 @@ class _TemperatureCard extends StatelessWidget {
 
   String _formatTime(DateTime? time) {
     if (time == null) return 'Never';
-    return DateFormat('dd MMM, HH:mm:ss').format(time.toLocal());
+    return FarmTime.dateTime(time);
   }
 
   @override
@@ -417,7 +426,12 @@ class _TemperatureCard extends StatelessWidget {
                   ),
                 ),
               ),
-              AlarmSwitch(sensorId: reading.sensorId),
+              TimedAlarmSwitch(
+                sensorId: reading.sensorId,
+                name: _pondLabel(reading.sensorId),
+                status: reading.alarmStatus,
+                compact: true,
+              ),
             ],
           ),
           const SizedBox(height: 6),

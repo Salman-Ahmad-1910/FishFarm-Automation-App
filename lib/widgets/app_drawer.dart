@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../screens/customers_screen.dart';
 import '../screens/limits_screen.dart';
+import '../screens/sales_screen.dart';
 import '../screens/sell_fish_screen.dart';
 import 'common_ui.dart';
 
@@ -43,6 +44,11 @@ class AppDrawer extends StatelessWidget {
               Icons.people_rounded,
               'Customers & Credit',
               () => const CustomersScreen(),
+            ),
+            item(
+              Icons.receipt_long_rounded,
+              'Sales History',
+              () => const SalesScreen(),
             ),
             item(Icons.tune_rounded, 'Limits', () => const LimitsScreen()),
           ],

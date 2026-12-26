@@ -140,6 +140,31 @@ class AlarmNotifier {
     return '${names.take(3).join(', ')} +${names.length - 3} more';
   }
 
+  static String _statusOf(String item) {
+    if (item.endsWith('high temperature')) return 'HIGH_TEMPERATURE';
+    if (item.endsWith('low temperature')) return 'LOW_TEMPERATURE';
+    return 'SENSOR_OFFLINE';
+  }
+
+  /// Applies the temperature switch rule while the app is closed. A sensor the
+  /// server does not list as in alarm is back to normal.
+  static Future<void> _rearmTemperature(Map<String, String> alarming) async {
+    try {
+      final settings = AlarmSettings.instance;
+      await settings.load();
+      await settings.applyTemperatureStatus({
+        for (var n = 1; n <= 19; n++)
+          _temperatureId(n): alarming[_temperatureId(n)] ?? 'NORMAL',
+      });
+    } catch (_) {
+      // Never stop an alarm because a switch could not be updated.
+    }
+  }
+
+  static String _temperatureId(int n) =>
+      '$_temperaturePrefix${n.toString().padLeft(2, '0')}';
+  static const String _temperaturePrefix = 'temperature_sensor_';
+
   /// Handles an alarm push while the app is closed or in the background.
   /// The server sends the sensor ids in "sensors" and one matching text per
   /// sensor in "items" (separated by "|"). Sensors that are switched off
@@ -147,6 +172,8 @@ class AlarmNotifier {
   static Future<void> handlePush(Map<String, dynamic> data) async {
     final kind = (data['kind'] ?? 'pressure').toString();
     if (data['type'] == 'clear') {
+      // No temperature sensor is in alarm any more.
+      if (kind == 'temperature') await _rearmTemperature(const {});
       await cancel(kind);
       return;
     }
@@ -156,6 +183,12 @@ class AlarmNotifier {
         .where((s) => s.isNotEmpty)
         .toList();
     final items = (data['items'] ?? '').toString().split('|');
+    if (kind == 'temperature' && ids.isNotEmpty) {
+      await _rearmTemperature({
+        for (var i = 0; i < ids.length; i++)
+          ids[i]: _statusOf(i < items.length ? items[i] : ''),
+      });
+    }
     final mayRing = await AlarmSettings.readActiveCheck();
 
     final shown = <String>[];

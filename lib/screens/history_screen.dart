@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
 
 import '../models/history.dart';
 import '../services/app_diagnostics.dart';
 import '../services/history_api_service.dart';
 import '../widgets/common_ui.dart';
 import '../widgets/history_chart.dart';
+import '../services/farm_time.dart';
 
 /// History tab: 6-hour averages (pressure, temperature) and sensor uptime.
 class HistoryScreen extends StatefulWidget {
@@ -319,7 +319,7 @@ class HistoryScreenState extends State<HistoryScreen> {
     final sorted = [...points]..sort((a, b) => b.start.compareTo(a.start));
     final days = <String, List<HistoryPoint>>{};
     for (final p in sorted) {
-      final key = DateFormat('yyyy-MM-dd').format(p.start.toLocal());
+      final key = FarmTime.date(p.start);
       (days[key] ??= <HistoryPoint>[]).add(p);
     }
 
@@ -329,7 +329,7 @@ class HistoryScreenState extends State<HistoryScreen> {
         Padding(
           padding: const EdgeInsets.only(top: 12, bottom: 6),
           child: Text(
-            DateFormat('EEE, dd MMM yyyy').format(list.first.start.toLocal()),
+            FarmTime.day(list.first.start),
             style: const TextStyle(
               fontSize: 12,
               fontWeight: FontWeight.w700,
@@ -340,7 +340,7 @@ class HistoryScreenState extends State<HistoryScreen> {
       );
       for (final p in list) {
         final window =
-            '${DateFormat('HH:mm').format(p.start.toLocal())} - ${DateFormat('HH:mm').format(p.end.toLocal())}';
+            '${FarmTime.time(p.start)} - ${FarmTime.time(p.end)}';
         children.add(
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 4),
@@ -453,7 +453,7 @@ class HistoryScreenState extends State<HistoryScreen> {
     final color = s.isOnline ? AppColors.green : AppColors.red;
     final since = s.since == null
         ? ''
-        : '${s.isOnline ? 'Online' : 'Offline'} since ${DateFormat('dd MMM, HH:mm').format(s.since!.toLocal())}';
+        : '${s.isOnline ? 'Online' : 'Offline'} since ${FarmTime.dateTime(s.since!)}';
     return AppCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -558,8 +558,7 @@ class HistoryScreenState extends State<HistoryScreen> {
 
   Widget _periodRow(StatusPeriod p) {
     final color = p.online ? AppColors.green : AppColors.red;
-    final fmt = DateFormat('dd MMM HH:mm');
-    final end = p.end == null ? 'now' : fmt.format(p.end!.toLocal());
+    final end = p.end == null ? 'now' : FarmTime.dateTime(p.end!);
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 4),
       child: Row(
@@ -583,7 +582,7 @@ class HistoryScreenState extends State<HistoryScreen> {
           ),
           Expanded(
             child: Text(
-              '${fmt.format(p.start.toLocal())}  to  $end',
+              '${FarmTime.dateTime(p.start)}  to  $end',
               style: const TextStyle(fontSize: 11, color: AppColors.label),
             ),
           ),

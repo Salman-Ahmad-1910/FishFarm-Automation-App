@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart' hide TextDirection;
 
 import '../models/history.dart';
 import 'common_ui.dart';
+import '../services/farm_time.dart';
 
 const double _padLeft = 44;
 const double _padRight = 10;
@@ -104,8 +104,8 @@ class _HistoryLineChartState extends State<HistoryLineChart> {
         ? _selected!
         : points.length - 1;
     final p = points[index];
-    final from = DateFormat('dd MMM, HH:mm').format(p.start.toLocal());
-    final to = DateFormat('HH:mm').format(p.end.toLocal());
+    final from = FarmTime.short(p.start);
+    final to = FarmTime.time(p.end);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -209,7 +209,7 @@ class _ChartPainter extends CustomPainter {
 
     // x labels: dates for long ranges, times for short ones.
     final spanHours = (geo.t1 - geo.t0) / 3600000;
-    final fmt = spanHours < 36 ? DateFormat('HH:mm') : DateFormat('dd MMM');
+    final fmt = spanHours < 36 ? FarmTime.time : FarmTime.dayMonth;
     final labelCount = points.length < 4 ? points.length : 4;
     for (var i = 0; i < labelCount; i++) {
       final idx = labelCount == 1
@@ -217,7 +217,7 @@ class _ChartPainter extends CustomPainter {
           : ((points.length - 1) * i / (labelCount - 1)).round();
       _text(
         canvas,
-        fmt.format(points[idx].start.toLocal()),
+        fmt(points[idx].start),
         geo.x(idx),
         size.height - _padBottom / 2 + 2,
         center: true,

@@ -1,12 +1,13 @@
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
 
 import '../models/pressure_reading.dart';
 import '../models/sensor_limit.dart';
 import '../services/gauge_settings.dart';
 import 'common_ui.dart';
 import 'pressure_gauge.dart';
+import '../services/alarm_rules.dart';
 import 'timed_alarm_switch.dart';
+import '../services/farm_time.dart';
 
 class SensorCard extends StatelessWidget {
   final PressureReading reading;
@@ -52,7 +53,7 @@ class SensorCard extends StatelessWidget {
 
   String _formatTime(DateTime? time) {
     if (time == null) return 'Never';
-    return DateFormat('dd MMM yyyy, HH:mm:ss').format(time.toLocal());
+    return FarmTime.dateTime(time);
   }
 
   @override
@@ -104,7 +105,10 @@ class SensorCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 6),
-          const TimedAlarmSwitch(),
+          const TimedAlarmSwitch(
+            sensorId: pressureSensorId,
+            name: 'pressure',
+          ),
           const SizedBox(height: 10),
           ListenableBuilder(
             listenable: GaugeSettings.instance,

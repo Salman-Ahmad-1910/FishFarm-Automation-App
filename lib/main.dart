@@ -9,6 +9,7 @@ import 'services/gauge_settings.dart';
 import 'services/push_service.dart';
 import 'services/update_service.dart';
 import 'widgets/alarm_controls.dart';
+import 'widgets/farm_clock.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -38,7 +39,10 @@ class FishFarmApp extends StatelessWidget {
       builder: (context, child) => MediaQuery.withClampedTextScaling(
         minScaleFactor: 0.85,
         maxScaleFactor: 1.15,
-        child: child ?? const SizedBox.shrink(),
+        child: Builder(
+          builder: (context) =>
+              FarmClockFrame(child: child ?? const SizedBox.shrink()),
+        ),
       ),
       home: const HomeShell(),
     );

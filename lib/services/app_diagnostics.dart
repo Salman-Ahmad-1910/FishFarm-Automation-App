@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
+import 'farm_time.dart';
 
 /// One diagnostic entry kept for the Logs page.
 class AppLogEntry {
@@ -25,10 +26,7 @@ class AppDiagnostic {
     required this.at,
   });
 
-  String get timeLabel {
-    final s = at.toLocal().toString();
-    return s.length >= 19 ? s.substring(0, 19) : s;
-  }
+  String get timeLabel => FarmTime.dateTime(at);
 
   String get logLine => '[$area] $summary | $detail | $timeLabel';
 }

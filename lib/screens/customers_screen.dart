@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
 
 import '../models/fish.dart';
 import '../services/fish_api_service.dart';
 import '../widgets/common_ui.dart';
 import '../widgets/customer_form.dart';
 import '../widgets/sales_card.dart';
+import '../services/farm_time.dart';
 
 /// Customers and what they still owe.
 class CustomersScreen extends StatefulWidget {
@@ -258,7 +258,7 @@ class _CreditsScreenState extends State<_CreditsScreen> {
   Widget _row(Credit c) {
     final date = c.createdAt == null
         ? ''
-        : DateFormat('dd MMM yyyy').format(c.createdAt!.toLocal());
+        : FarmTime.dateTime(c.createdAt!);
     final paid = c.remainingPkr <= 0;
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),

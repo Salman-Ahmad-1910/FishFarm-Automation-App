@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
+import '../services/farm_time.dart';
 
 /// Colours shared by every screen.
 class AppColors {
@@ -322,7 +322,7 @@ class LastUpdateFooter extends StatelessWidget {
       text = 'No successful server update yet.';
     } else {
       text =
-          'Last server update: ${DateFormat('dd MMM yyyy, HH:mm:ss').format(lastServerUpdate!.toLocal())}';
+          'Last server update: ${FarmTime.dateTime(lastServerUpdate!)}';
       if (isStale) text += ' (stale)';
     }
     return Center(

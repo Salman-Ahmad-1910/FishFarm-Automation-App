@@ -4,41 +4,6 @@ import '../services/alarm_settings.dart';
 import '../services/update_service.dart';
 import 'common_ui.dart';
 
-/// Small on/off switch for ONE sensor's alarm.
-class AlarmSwitch extends StatelessWidget {
-  final String sensorId;
-  const AlarmSwitch({super.key, required this.sensorId});
-
-  @override
-  Widget build(BuildContext context) {
-    return ListenableBuilder(
-      listenable: AlarmSettings.instance,
-      builder: (context, _) {
-        final s = AlarmSettings.instance;
-        final on = s.sensorSwitch(sensorId);
-        return Tooltip(
-          message: on ? 'Alarm ON for this sensor' : 'Alarm OFF for this sensor',
-          child: Opacity(
-            opacity: s.master ? 1 : 0.45,
-            child: SizedBox(
-              width: 42,
-              height: 28,
-              child: FittedBox(
-                child: Switch(
-                  value: on,
-                  materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                  activeThumbColor: AppColors.green,
-                  onChanged: (v) => s.setSensor(sensorId, v),
-                ),
-              ),
-            ),
-          ),
-        );
-      },
-    );
-  }
-}
-
 /// One switch for every sensor on a page (all Pressure / all Temperature).
 class PageAlarmToggle extends StatelessWidget {
   final String label; // 'Pressure' or 'Temperature'

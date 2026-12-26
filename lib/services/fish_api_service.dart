@@ -66,6 +66,24 @@ class FishApiService {
     return SalesSummary.fromJson(body['data'] as Map<String, dynamic>);
   }
 
+  /// One page (100 entries) of every sale and credit payment, newest first.
+  Future<({List<MoneyEntry> entries, bool more, int totalPkr})> fetchHistory(
+    int offset,
+  ) async {
+    final body = _decode(
+      await http.get(_uri('sales-history?offset=$offset')).timeout(_timeout),
+    );
+    final data = body['data'] as Map<String, dynamic>;
+    return (
+      entries: [
+        for (final e in data['entries'] as List)
+          MoneyEntry.fromJson(e as Map<String, dynamic>),
+      ],
+      more: data['more'] == true,
+      totalPkr: (data['total_pkr'] as num?)?.toInt() ?? 0,
+    );
+  }
+
   Future<void> _post(String path, Map<String, dynamic> data) async {
     _decode(await http
         .post(_uri(path), headers: _json, body: jsonEncode(data))
